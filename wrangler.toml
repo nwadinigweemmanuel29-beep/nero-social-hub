@@ -7,4 +7,4 @@ crons = ["* * * * *"]
 
 [[kv_namespaces]]
 binding = "TELEGRAM_QUEUE"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "6ab115d5c2674c1d99517d13972c54bd"
