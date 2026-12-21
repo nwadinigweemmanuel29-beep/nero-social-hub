@@ -50,7 +50,7 @@ label{display:block;color:#bbb;font-size:12px;margin:13px 0 6px}input,textarea,s
 <label for="postText">Your post</label><textarea id="postText" maxlength="5000" placeholder="Write your motivation, Bible verse, announcement or meme caption..."></textarea><div style="display:flex;justify-content:space-between;color:#888;font-size:11px"><span>Keep your NERO HARD voice.</span><span id="charCount">0 / 5000</span></div>
 <label>Choose platforms</label><div class="checkrow" id="composerPlatforms"></div>
 <div class="form-grid"><div><label for="postType">Content type</label><select id="postType"><option>Motivation</option><option>Bible quote</option><option>Meme</option><option>Brand update</option><option>Video caption</option><option>Other</option></select></div><div><label for="postDate">Planned date and time</label><input id="postDate" type="datetime-local"></div></div>
-<div class="actions" style="margin-top:18px"><button class="btn" id="saveDraft">Save draft</button><button class="btn secondary" id="planPost">Save to planner</button><button class="btn" id="publishTelegram">Publish to Telegram</button><button class="btn ghost" id="clearPost">Clear</button></div></div>
+<div class="actions" style="margin-top:18px"><button class="btn" id="saveDraft">Save draft</button><button class="btn secondary" id="planPost">Save to planner</button><button class="btn" id="scheduleTelegram">Schedule Telegram</button><button class="btn" id="publishTelegram">Publish to Telegram</button><button class="btn ghost" id="clearPost">Clear</button></div></div>
 <div class="card narrow"><h2>Posting checklist</h2><p class="muted">Before publishing:</p><ul class="muted" style="padding-left:18px;font-size:13px"><li>Check spelling and verse reference.</li><li>Use a platform-appropriate caption.</li><li>Review image/video rights.</li><li>Preview hashtags and mentions.</li><li>Confirm the correct account.</li></ul><div class="notice">All listed platforms are available for planning. Direct publishing depends on each platform API, account type and approval.</div></div></div></section>
 <section class="view" id="calendar"><div class="card"><div class="section-head"><h2>Planned content</h2><button class="btn secondary" onclick="showView('composer')">＋ Add post</button></div><p class="muted">Your locally saved publishing plan. This is not a live social-media scheduler.</p><div id="plannedPosts"></div></div></section>
 <section class="view" id="library"><div class="card"><h2>Draft library</h2><p class="muted">Your saved ideas on this device.</p><div id="allDrafts"></div></div></section>
@@ -69,6 +69,23 @@ document.getElementById('postText').addEventListener('input',e=>document.getElem
 function selected(){return [...document.querySelectorAll('.checkrow input:checked')].map(x=>x.value)}
 function save(planned){let content=document.getElementById('postText').value.trim();if(!content)return toast('Write something first.');let platforms=selected();if(!platforms.length)return toast('Choose at least one platform.');let date=document.getElementById('postDate').value;posts.unshift({id:Date.now(),content,platforms,type:document.getElementById('postType').value,date:planned?date:'',status:planned?'Planned':'Draft',created:new Date().toISOString()});persist();toast(planned?'Added to your local planner.':'Draft saved on this device.')}
 document.getElementById('saveDraft').onclick=()=>save(false);document.getElementById('planPost').onclick=()=>save(true);
+document.getElementById('scheduleTelegram').onclick=async()=>{
+  const content=document.getElementById('postText').value.trim();
+  const when=document.getElementById('postDate').value;
+  if(!content)return toast('Write a message first.');
+  if(!when)return toast('Choose a date and time first.');
+  if(![...document.querySelectorAll('.checkrow input:checked')].some(x=>x.value==='Telegram'))return toast('Select Telegram first.');
+  const scheduledAt=new Date(when).toISOString();
+  if(Date.parse(scheduledAt)<Date.now()+60000)return toast('Choose a time at least one minute from now.');
+  const password=prompt('Enter your Telegram publishing password:');if(!password)return;
+  const button=document.getElementById('scheduleTelegram');button.disabled=true;button.textContent='Saving…';
+  try{
+    const response=await fetch('/api/telegram/schedule',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Password':password},body:JSON.stringify({text:content,scheduledAt})});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not schedule post.');
+    toast('Telegram post scheduled successfully.');
+  }catch(error){alert(error.message||'Scheduling failed.')}
+  finally{button.disabled=false;button.textContent='Schedule Telegram'}
+};
 document.getElementById('publishTelegram').onclick=async()=>{
   const content=document.getElementById('postText').value.trim();
   if(!content)return toast('Write a message first.');
